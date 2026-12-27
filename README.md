@@ -49,8 +49,8 @@ python -m eval.make_sample          # regenerate the sample PDF
 python -m eval.evaluate             # writes eval/results.md
 python -m eval.evaluate --pdf your.pdf --questions your_questions.json
 ```
-A retrieval is a hit when a top-k passage **from the labelled page** contains the answer text. Run it with the
-real embedder and record your own numbers here: *(paste the table from `eval/results.md`)*.
+A retrieval is a hit when a top-k passage **from the labelled page** contains the answer text. Sample results with the offline hashing embedder are in `eval/results.md`.
+
 
 ## Tests
 `pip install -r requirements-dev.txt && pytest`
