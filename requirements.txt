@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pypdf>=4.0
+numpy>=1.26
+sentence-transformers>=3.0   # semantic embeddings (falls back to a hashing embedder if absent)
+anthropic>=0.40              # optional: LLM answers (extractive fallback without an API key)

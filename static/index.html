@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocQA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f4f2;--panel:#fff;--ink:#12201c;--muted:#5d6b66;--line:#d9e0dc;--brand:#0e5a4a;--mark:#ffe680;--err:#a4262c;
+--ui:"Instrument Sans",system-ui,sans-serif;--read:"Literata",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1714;--panel:#16211d;--ink:#e6efeb;--muted:#93a39c;--line:#26352f;--brand:#5fc4a8;--mark:#6b5a12;--err:#ff8a8f}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:15px/1.5 var(--ui);background:var(--bg);color:var(--ink);display:grid;grid-template-columns:300px 1fr}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+h1{font:600 20px var(--ui);margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+#drop{border:1.5px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+#drop.over,#drop:focus-visible{border-color:var(--brand);color:var(--brand);outline:none}
+.doc{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.doc b{font-weight:500;word-break:break-word}.doc small{display:block;color:var(--muted)}
+.doc button{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+.doc button:hover,.doc button:focus-visible{color:var(--err)}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+select,input[type=number]{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit}
+main{display:flex;flex-direction:column;min-width:0;height:100vh}
+#chat{flex:1;overflow:auto;padding:28px clamp(16px,6vw,72px)}
+.empty{max-width:46ch;margin:12vh auto 0;color:var(--muted)}
+.empty h2{font:600 22px var(--read);color:var(--ink);margin:0 0 8px}
+.q{font-weight:600;margin:28px 0 8px;max-width:70ch}
+.a{font:400 17px/1.65 var(--read);max-width:66ch}
+.meta{color:var(--muted);font-size:12px;margin:6px 0 10px}
+.chip{font:600 12px var(--ui);border:1px solid var(--brand);color:var(--brand);background:none;border-radius:10px;padding:0 6px;margin:0 1px;cursor:pointer;vertical-align:1px}
+.chip:hover,.chip:focus-visible{background:var(--brand);color:var(--panel)}
+.src{border-left:3px solid var(--line);padding:6px 12px;margin:8px 0;max-width:70ch;font-size:14px;background:var(--panel);border-radius:0 6px 6px 0}
+.src.cited{border-color:var(--brand)}.src.flash{animation:flash 1.6s}
+.src summary{cursor:pointer;color:var(--muted)}.src summary b{color:var(--ink);font-weight:500}
+.src p{margin:6px 0 2px;font-family:var(--read)}
+@keyframes flash{0%,60%{background:var(--mark)}100%{background:var(--panel)}}
+form{display:flex;gap:10px;padding:14px clamp(16px,6vw,72px) 22px;border-top:1px solid var(--line);background:var(--panel)}
+#q{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
+#q:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+#go{padding:0 20px;border:0;border-radius:8px;background:var(--brand);color:var(--panel);font:600 15px var(--ui);cursor:pointer}
+#go:disabled{opacity:.5;cursor:wait}
+.err{color:var(--err)}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}main{height:auto}}
+@media(prefers-reduced-motion:reduce){.src.flash{animation:none;background:var(--mark)}}
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>DocQA</h1><p class="sub">Ask questions about your PDFs. Every answer links to the page it came from.</p></div>
+  <div id="drop" tabindex="0" role="button">Drop a PDF here or click to upload<input id="file" type="file" accept="application/pdf" multiple hidden></div>
+  <div id="status" class="sub" role="status"></div>
+  <div id="docs"></div>
+  <div><label for="mode">Retrieval</label>
+    <select id="mode"><option value="hybrid">Hybrid (semantic + keyword)</option><option value="dense">Semantic only</option><option value="bm25">Keyword only</option></select></div>
+  <div><label for="k">Passages to retrieve</label><input id="k" type="number" min="1" max="15" value="5"></div>
+  <div id="health" class="sub"></div>
+</aside>
+<main>
+  <div id="chat"><div class="empty"><h2 id="empty-title">Upload a document, then ask it something.</h2><p>Try a specific question, like a deadline, a limit or a definition. Answers cite their sources as numbered chips; select one to jump to the passage.</p></div></div>
+  <form id="ask"><input id="q" autocomplete="off" placeholder="Ask a question about your documents" aria-label="Question" required minlength="3"><button id="go">Ask</button></form>
+</main>
+<script>
+const $=s=>document.querySelector(s), chat=$('#chat');
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts){const r=await fetch(path,opts);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(typeof m==='string'?m:'Request failed')}return r.status===204?null:r.json()}
+async function refresh(){
+  const docs=await api('/api/documents');
+  $('#docs').innerHTML=docs.length?docs.map(d=>`<div class="doc"><div><b>${esc(d.name)}</b><small>${d.pages} pages, ${d.chunks} passages</small></div><button data-id="${d.id}" aria-label="Remove ${esc(d.name)}" title="Remove">&times;</button></div>`).join(''):'<p class="sub">No documents yet.</p>';
+  const title=$('#empty-title');if(title)title.textContent=docs.length?'Ask your documents something.':'Upload a document, then ask it something.';
+  const h=await api('/api/health');$('#health').textContent=`Embeddings: ${h.embedder}. Answers: ${h.generator}.`;
+}
+$('#docs').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;await api('/api/documents/'+b.dataset.id,{method:'DELETE'});refresh()});
+async function upload(files){
+  for(const f of files){
+    $('#status').className='sub';$('#status').textContent=`Indexing ${f.name}...`;
+    const fd=new FormData();fd.append('file',f);
+    try{await api('/api/documents',{method:'POST',body:fd});$('#status').textContent=`Indexed ${f.name}.`}
+    catch(err){$('#status').className='sub err';$('#status').textContent=`${f.name}: ${err.message}`}
+  }
+  refresh();
+}
+const drop=$('#drop');
+drop.onclick=()=>$('#file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
+$('#file').onchange=e=>{upload(e.target.files);e.target.value=''};
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>upload(e.dataTransfer.files));
+let uid=0;
+$('#ask').onsubmit=async e=>{
+  e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+  chat.querySelector('.empty')?.remove();const id=++uid;
+  chat.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a" id="a${id}">Searching...</div>`);
+  chat.scrollTop=chat.scrollHeight;$('#go').disabled=true;$('#q').value='';
+  const out=$('#a'+id);
+  try{
+    const r=await api('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:q,mode:$('#mode').value,k:+$('#k').value})});
+    out.innerHTML=esc(r.answer).replace(/\[(\d+)\]/g,(m,n)=>`<button class="chip" data-t="s${id}-${n}" aria-label="Show source ${n}">${n}</button>`);
+    const meta=`<div class="meta">Retrieved in ${r.retrieval_ms} ms${r.llm_ms>1?`, answered in ${r.llm_ms} ms`:''} (${r.generator})</div>`;
+    const src=r.sources.map(s=>`<details class="src ${s.cited?'cited':''}" id="s${id}-${s.n}"><summary><b>${s.n}. ${esc(s.doc)}, page ${s.page}</b> ${s.cited?'(cited)':''}</summary><p>${esc(s.text)}</p></details>`).join('');
+    out.insertAdjacentHTML('afterend',meta+src);
+  }catch(err){out.innerHTML=`<span class="err">${esc(err.message)}</span>`}
+  $('#go').disabled=false;chat.scrollTop=chat.scrollHeight;$('#q').focus();
+};
+chat.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
+  const t=document.getElementById(c.dataset.t);if(!t)return;t.open=true;t.scrollIntoView({behavior:'smooth',block:'center'});
+  t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')});
+refresh();
+</script>
+</body>
+</html>

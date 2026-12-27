@@ -1,0 +1,16 @@
+[
+ {"q": "How many paid vacation days do employees get each year?", "page": 1, "answer": "24 days"},
+ {"q": "Can unused holiday days be rolled over to next year?", "page": 1, "answer": "10 unused days"},
+ {"q": "When do I need a doctor's note for being unwell?", "page": 1, "answer": "3 consecutive days"},
+ {"q": "How many days a week must I come to the office?", "page": 2, "answer": "three days a week"},
+ {"q": "What are the mandatory core working hours?", "page": 2, "answer": "11:00 to 16:00"},
+ {"q": "What is the daily limit for food while on business trips?", "page": 3, "answer": "1,200 rupees"},
+ {"q": "How long do I have to submit a reimbursement claim?", "page": 3, "answer": "within 30 days"},
+ {"q": "What is the minimum length of a password?", "page": 4, "answer": "14 characters"},
+ {"q": "Who do I tell if my laptop is stolen and how fast?", "page": 4, "answer": "within 2 hours"},
+ {"q": "How often are appraisals held?", "page": 5, "answer": "April and October"},
+ {"q": "How long is maternity leave for the main caregiver?", "page": 6, "answer": "26 weeks"},
+ {"q": "What is the yearly budget for courses and training?", "page": 7, "answer": "40,000 rupees"},
+ {"q": "When do I have to hand back my devices after I leave?", "page": 8, "answer": "within 5 working days"},
+ {"q": "How often is my laptop replaced?", "page": 8, "answer": "every 3 years"}
+]
